@@ -11,6 +11,7 @@ import pytest
 from scripts.load_raw import (
     FIELDS,
     append_raw,
+    batch_loaded,
     build_url,
     fetch,
     fetch_page,
@@ -79,6 +80,38 @@ def test_append_raw_is_append_only_and_stamps_batch(tmp_path):
     assert total == 3
     assert batches == [("batch_1", 1), ("batch_2", 2)]
     assert latest == "Closed"
+
+
+def test_append_raw_same_second_batches_use_batch_sequence(tmp_path):
+    db = tmp_path / "same_second.duckdb"
+    first = [{"unique_key": "1", "created_date": "2026-01-01T00:00:00.000", "borough": "BRONX"}]
+    second = [
+        {"unique_key": "1", "created_date": "2026-01-01T00:00:00.000", "borough": "BRONX"},
+        {"unique_key": "2", "created_date": "2026-01-02T00:00:00.000", "borough": "QUEENS"},
+    ]
+    assert batch_loaded(db, "same_1") is False
+    # Same second, microsecond precision differs: the second batch must still be ordered last.
+    assert append_raw(db, first, "same_1", datetime(2026, 12, 17, 12, 0, 0, 100000)) == 1
+    assert append_raw(db, second, "same_2", datetime(2026, 12, 17, 12, 0, 0, 900000)) == 2
+    assert batch_loaded(db, "same_1") is True
+    assert batch_loaded(db, "same_2") is True
+    assert batch_loaded(db, "missing") is False
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        batches = con.execute(
+            "select batch_seq, batch_id, cast(ingested_at as varchar), row_count "
+            "from raw.load_batches order by batch_seq"
+        ).fetchall()
+        seqs = con.execute(
+            "select batch_id, batch_seq from raw.service_requests order by unique_key, batch_id"
+        ).fetchall()
+    finally:
+        con.close()
+    assert batches == [
+        (1, "same_1", "2026-12-17 12:00:00.1", 1),
+        (2, "same_2", "2026-12-17 12:00:00.9", 2),
+    ]
+    assert seqs == [("same_1", 1), ("same_2", 2), ("same_2", 2)]
 
 
 class FakeResponse:
