@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="280" viewBox="0 0 760 280" font-family="Segoe UI,Arial,sans-serif">
+<rect width="760" height="280" rx="10" fill="#0b1220"/>
+<text x="20" y="28" fill="#edf5ff" font-size="16" font-weight="700">NYC 311 Warehouse - Jan 1-3, 2026</text>
+<text x="20" y="45" fill="#6b84a1" font-size="10">DuckDB + dbt - 27,502 requests - 97.92% closed - median 20.50 h - Jan 1-3 2026</text>
+<text x="20" y="72" fill="#7dd3fc" font-size="11">Daily volume</text>
+<rect x="34" y="121.2" width="34" height="103.8" rx="3" fill="#38bdf8"/><text x="51" y="116.2" fill="#dbe7f5" font-size="9" text-anchor="middle">8,292</text><text x="51" y="240" fill="#9fb3c8" font-size="9" text-anchor="middle">Jan 01</text>
+<rect x="86" y="95.0" width="34" height="130.0" rx="3" fill="#38bdf8"/><text x="103" y="90.0" fill="#dbe7f5" font-size="9" text-anchor="middle">10,381</text><text x="103" y="240" fill="#9fb3c8" font-size="9" text-anchor="middle">Jan 02</text>
+<rect x="138" y="114.4" width="34" height="110.6" rx="3" fill="#38bdf8"/><text x="155" y="109.4" fill="#dbe7f5" font-size="9" text-anchor="middle">8,829</text><text x="155" y="240" fill="#9fb3c8" font-size="9" text-anchor="middle">Jan 03</text>
+<text x="210" y="72" fill="#7dd3fc" font-size="11">Top agencies (requests)</text>
+<text x="200" y="96" fill="#9fb3c8" font-size="10" text-anchor="end">NYPD</text><rect x="210" y="86" width="130.0" height="12" rx="3" fill="#2dd4bf"/><text x="346.0" y="96" fill="#edf5ff" font-size="9">11,099</text>
+<text x="200" y="124" fill="#9fb3c8" font-size="10" text-anchor="end">HPD</text><rect x="210" y="114" width="125.8" height="12" rx="3" fill="#2dd4bf"/><text x="341.8" y="124" fill="#edf5ff" font-size="9">10,743</text>
+<text x="200" y="152" fill="#9fb3c8" font-size="10" text-anchor="end">DSNY</text><rect x="210" y="142" width="15.2" height="12" rx="3" fill="#2dd4bf"/><text x="231.2" y="152" fill="#edf5ff" font-size="9">1,294</text>
+<text x="200" y="180" fill="#9fb3c8" font-size="10" text-anchor="end">DOT</text><rect x="210" y="170" width="13.4" height="12" rx="3" fill="#2dd4bf"/><text x="229.4" y="180" fill="#edf5ff" font-size="9">1,146</text>
+<text x="200" y="208" fill="#9fb3c8" font-size="10" text-anchor="end">DEP</text><rect x="210" y="198" width="12.5" height="12" rx="3" fill="#2dd4bf"/><text x="228.5" y="208" fill="#edf5ff" font-size="9">1,069</text>
+<text x="440" y="72" fill="#7dd3fc" font-size="11">Top complaint types (requests)</text>
+<text x="430" y="96" fill="#9fb3c8" font-size="10" text-anchor="end">HEAT/HOT WATER</text><rect x="440" y="86" width="180.0" height="12" rx="3" fill="#fbbf24"/><text x="628.0" y="96" fill="#edf5ff" font-size="9">7,165</text>
+<text x="430" y="124" fill="#9fb3c8" font-size="10" text-anchor="end">Illegal Parking</text><rect x="440" y="114" width="96.5" height="12" rx="3" fill="#fbbf24"/><text x="544.5" y="124" fill="#edf5ff" font-size="9">3,842</text>
+<text x="430" y="152" fill="#9fb3c8" font-size="10" text-anchor="end">Noise - Residential</text><rect x="440" y="142" width="83.0" height="12" rx="3" fill="#fbbf24"/><text x="531.0" y="152" fill="#edf5ff" font-size="9">3,304</text>
+<text x="430" y="180" fill="#9fb3c8" font-size="10" text-anchor="end">Blocked Driveway</text><rect x="440" y="170" width="37.2" height="12" rx="3" fill="#fbbf24"/><text x="485.2" y="180" fill="#edf5ff" font-size="9">1,480</text>
+<text x="430" y="208" fill="#9fb3c8" font-size="10" text-anchor="end">UNSANITARY CONDITION</text><rect x="440" y="198" width="20.4" height="12" rx="3" fill="#fbbf24"/><text x="468.4" y="208" fill="#edf5ff" font-size="9">814</text>
+</svg>
