@@ -142,7 +142,7 @@ def test_fetch_fails_loudly_when_max_pages_is_hit(monkeypatch):
         calls.append(request.full_url)
         return FakeResponse([{"unique_key": "1"}, {"unique_key": "2"}])
 
-    monkeypatch.setattr("urllib.request", "urlopen", fake_urlopen)
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
     with pytest.raises(RuntimeError, match="max_pages=2"):
         fetch("2026-01-01", "2026-01-03", limit=2, max_pages=2)
     assert len(calls) == 2
