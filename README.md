@@ -64,7 +64,9 @@ Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md),
 
 ## Tests and CI
 
-10 tests passed locally in 13.77 s on 2026-12-17 UTC (9 loader tests and 1 fixture test). CI runs pytest on every push. The fixture test runs `dbt build` three times, checks all 32 dbt checks, marts, lineage, HTML and SVG. The fixture test caught a real SQL bug: `when null` never matched, so empty boroughs became `Other` instead of `Unspecified`.
+10 tests passed locally in 13.77 s on 2026-12-17 UTC (9 loader tests and 1 fixture test). CI runs pytest on every push.
+
+The fixture test runs `dbt build` three times on a deterministic 7-row fixture: full load, a second batch with the same wall-clock second as the first (12:00:00.25 and 12:00:00.75), and a no-op run. It checks staging cleanup and dedupe, the `batch_seq` watermark, delete+insert upsert of an overlapping key, all 32 dbt checks, mart values, lineage, HTML and SVG. Earlier fixture testing caught a real SQL bug: `when null` never matched, so empty boroughs became `Other` instead of `Unspecified`.
 
 ## Limits
 
