@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: int_requests_enriched
+    description: "Staging plus boolean closed/valid/resolution-within-72h flags."
+    columns:
+      - name: unique_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fct_service_requests
+    description: "Incremental fact table, one row per request; delete+insert on unique_key for rows newer than the latest ingested_at."
+    columns:
+      - name: unique_key
+        data_tests:
+          - unique
+          - not_null
+      - name: created_at
+        data_tests:
+          - not_null
+      - name: agency
+        data_tests:
+          - not_null
+      - name: complaint_type
+        data_tests:
+          - not_null
+      - name: borough
+        data_tests:
+          - not_null
+
+  - name: mart_daily_requests
+    description: "Daily request volume and closure metrics by borough."
+    columns:
+      - name: created_date
+        data_tests:
+          - not_null
+      - name: borough
+        data_tests:
+          - not_null
+      - name: requests
+        data_tests:
+          - not_null
+
+  - name: mart_agency_performance
+    description: "Agency scorecard: volume, closure rate, response hours, 72-hour resolution rate."
+    columns:
+      - name: agency
+        data_tests:
+          - unique
+          - not_null
+      - name: requests
+        data_tests:
+          - not_null
+
+  - name: mart_complaint_types
+    description: "Top 20 complaint types with share, closure rate, and response-time metrics."
+    columns:
+      - name: complaint_type
+        data_tests:
+          - unique
+          - not_null
+      - name: requests
+        data_tests:
+          - not_null
