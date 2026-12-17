@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 import duckdb
+import pytest
 
 from scripts.build_lineage import build_lineage
 from scripts.build_preview import build_preview
