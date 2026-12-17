@@ -13,7 +13,7 @@ table{border-collapse:collapse;font-size:10.5px;margin:4px 0}td,th{border-bottom
 .b{display:inline-block;height:8px;border-radius:3px;background:linear-gradient(90deg,#38bdf8,#2dd4bf)}.v{color:#edf5ff}
 </style>
 <h1>NYC 311 Service Requests - Warehouse Dashboard</h1>
-<p class="sub">DuckDB + dbt (local) - Jan 1-3, 2026 - 2 raw batches (18,673 + 19,210 rows), 37,883 raw rows, 10,381 overlapping keys, 27,502 distinct keys</p>
+<p class="sub">DuckDB + dbt (local) - Jan 1-3, 2026 - 2 raw batches (37,883 rows: 20260101_0103: 18,673, 20260102_0104: 19,210), 10,381 overlapping keys, 27,502 distinct keys</p>
 <div class="cards"><div><b>27,502</b><span>requests in fct</span></div><div><b>97.92%</b><span>26,929 closed</span></div><div><b>20.5 h</b><span>median resolution (avg 205.1 h)</span></div><div><b>15 / 137</b><span>agencies / complaint types</span></div></div>
 <h2>Daily volume (requests)</h2>
 <div class="chart">
@@ -21,7 +21,7 @@ table{border-collapse:collapse;font-size:10.5px;margin:4px 0}td,th{border-bottom
 <div class="r"><span class="l">2026-01-02</span><span class="b" style="width:150px"></span><span class="v">10,381</span></div>
 <div class="r"><span class="l">2026-01-03</span><span class="b" style="width:128px"></span><span class="v">8,829</span></div>
 </div>
-<h2>Agency scorecard (top 6 of 15)</h2>
+<h2>Agency scorecard (top 6)</h2>
 <table><tr><th>agency</th><th>requests</th><th>closed</th><th>median h</th><th>within 72h %</th></tr><tr><td>NYPD</td><td>11,099</td><td>100.00%</td><td>1.17</td><td>100.0</td></tr><tr><td>HPD</td><td>10,743</td><td>99.11%</td><td>79.1</td><td>43.42</td></tr><tr><td>DSNY</td><td>1,294</td><td>98.22%</td><td>49.06</td><td>64.04</td></tr><tr><td>DOT</td><td>1,146</td><td>95.64%</td><td>69.68</td><td>51.21</td></tr><tr><td>DEP</td><td>1,069</td><td>97.94%</td><td>54.35</td><td>61.6</td></tr><tr><td>DOB</td><td>598</td><td>98.49%</td><td>420.04</td><td>33.95</td></tr></table>
 <h2>Top complaint types (requests)</h2>
 <div class="chart">
@@ -33,6 +33,6 @@ table{border-collapse:collapse;font-size:10.5px;margin:4px 0}td,th{border-bottom
 <div class="r"><span class="l">PLUMBING</span><span class="b" style="width:11px"></span><span class="v">641</span></div>
 </div>
 <h2>Incremental proof and data quality</h2>
-<p>Batch 1 loaded 18,673 rows, batch 2 loaded 19,210 rows; 10,381 keys appeared in both, so staging keeps 27,502 unique requests. Incremental run 3 processed 19,210 rows (delete+insert), run 4 processed 0 rows. dbt build: 32/32 pass (6 models, 26 tests).</p>
+<p>2 raw batches loaded 37,883 rows (20260101_0103: 18,673, 20260102_0104: 19,210); 10,381 keys appeared in more than one batch, so staging keeps 27,502 unique requests. dbt build: 6 models, 26 data tests.</p>
 <p class="sub">Data quality: 2 raw rows had closed_at before created_at and were nulled in staging; 288 requests (1.05%) lack coordinates. Lineage: docs/lineage.md. CSVs: reports/*.csv.</p>
 </html>
