@@ -19,7 +19,8 @@ typed as (
         try_cast(latitude as double) as latitude,
         try_cast(longitude as double) as longitude,
         ingested_at,
-        batch_id
+        batch_id,
+        batch_seq
     from source
 ),
 
@@ -28,7 +29,7 @@ deduped as (
         *,
         row_number() over (
             partition by unique_key
-            order by ingested_at desc, batch_id desc
+            order by batch_seq desc, ingested_at desc, batch_id desc
         ) as rn
     from typed
     where unique_key is not null and created_at is not null
@@ -66,6 +67,7 @@ select
     extract(hour from created_at) as created_hour,
     dayname(created_at) as created_day_name,
     ingested_at,
-    batch_id
+    batch_id,
+    batch_seq
 from deduped
 where rn = 1
