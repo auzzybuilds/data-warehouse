@@ -47,7 +47,7 @@ Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md),
 
 ## Tests and CI
 
-9 tests pass locally (8 loader tests and 1 fixture test that runs `dbt build` three times, checks all 32 dbt checks, marts, lineage, HTML and SVG). GitHub Actions runs the same tests on every push. The fixture test caught a real SQL bug: `when null` never matched, so empty boroughs became `Other` instead of `Unspecified`.
+9 tests pass locally on 2026-12-17 UTC (8 loader tests and 1 fixture test that runs `dbt build` three times, checks all 32 dbt checks, marts, lineage, HTML and SVG). GitHub Actions runs the same tests on every push. The fixture test caught a real SQL bug: `when null` never matched, so empty boroughs became `Other` instead of `Unspecified`.
 
 ## Limits
 
