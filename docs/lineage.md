@@ -31,6 +31,8 @@ graph LR
 
 ## Data tests
 
-The manifest records 26 data tests: 24 schema tests (unique, not_null, accepted_values) plus 2 singular tests (`assert_mart_totals_match_fct`, `assert_valid_timestamps`). All 26 passed in the final `dbt build`; 3 loader unit tests passed under `pytest`.
+The manifest records 26 data tests: 24 schema tests (unique, not_null, accepted_values) plus 2 singular tests (`assert_mart_totals_match_fct`, `assert_valid_timestamps`).
+
+`pytest -q` runs the loader unit tests and builds these models plus all data tests on a deterministic fixture.
 
 Run `dbt docs serve` to render the full interactive docs from `target/manifest.json` and `target/catalog.json` (gitignored).
