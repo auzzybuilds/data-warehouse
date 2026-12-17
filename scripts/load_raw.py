@@ -94,11 +94,60 @@ def normalise_records(records: list[dict]) -> list[dict[str, str | None]]:
 
 
 def ensure_raw_table(con: duckdb.DuckDBPyConnection) -> None:
+    """Create raw tables and migrate legacy raw rows that have no batch_seq."""
     columns = ", ".join(f'"{field}" VARCHAR' for field in FIELDS)
     con.execute("CREATE SCHEMA IF NOT EXISTS raw")
     con.execute(
-        f"CREATE TABLE IF NOT EXISTS raw.service_requests ({columns}, ingested_at TIMESTAMP, batch_id VARCHAR)"
+        f"CREATE TABLE IF NOT EXISTS raw.service_requests "
+        f"({columns}, ingested_at TIMESTAMP, batch_id VARCHAR, batch_seq BIGINT)"
     )
+    con.execute("ALTER TABLE raw.service_requests ADD COLUMN IF NOT EXISTS ingested_at TIMESTAMP")
+    con.execute("ALTER TABLE raw.service_requests ADD COLUMN IF NOT EXISTS batch_id VARCHAR")
+    con.execute("ALTER TABLE raw.service_requests ADD COLUMN IF NOT EXISTS batch_seq BIGINT")
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS raw.load_batches ("
+        "batch_seq BIGINT PRIMARY KEY, batch_id VARCHAR, ingested_at TIMESTAMP, row_count BIGINT)"
+    )
+    missing = con.execute(
+        "SELECT count(*) FROM raw.service_requests "
+        "WHERE batch_seq IS NULL AND batch_id IS NOT NULL"
+    ).fetchall()[0][0]
+    if missing:
+        con.execute(
+            "INSERT INTO raw.load_batches (batch_seq, batch_id, ingested_at, row_count) "
+            "SELECT max_seq + row_number() OVER (ORDER BY first_ingested, batch_id), "
+            "batch_id, first_ingested, n "
+            "FROM (SELECT batch_id, min(ingested_at) AS first_ingested, count(*) AS n "
+            "FROM raw.service_requests "
+            "WHERE batch_id IS NOT NULL "
+            "AND batch_id NOT IN (SELECT batch_id FROM raw.load_batches WHERE batch_id IS NOT NULL) "
+            "GROUP BY batch_id) batches "
+            "CROSS JOIN (SELECT coalesce(max(batch_seq), 0) AS max_seq FROM raw.load_batches) last_seq"
+        )
+        con.execute(
+            "UPDATE raw.service_requests SET batch_seq = ("
+            "SELECT b.batch_seq FROM raw.load_batches b "
+            "WHERE b.batch_id = raw.service_requests.batch_id "
+            "ORDER BY b.batch_seq DESC LIMIT 1) "
+            "WHERE batch_seq IS NULL"
+        )
+
+
+def batch_loaded(db_path: str | Path, batch_id: str) -> bool:
+    """Return True when batch_id is already recorded in raw.load_batches."""
+    path = Path(db_path)
+    if not path.exists():
+        return False
+    con = duckdb.connect(str(path), read_only=True)
+    try:
+        found = con.execute(
+            "SELECT count(*) FROM raw.load_batches WHERE batch_id = ?", [batch_id]
+        ).fetchall()[0][0]
+    except duckdb.CatalogException:
+        return False
+    finally:
+        con.close()
+    return found > 0
 
 
 def append_raw(
@@ -107,21 +156,39 @@ def append_raw(
     batch_id: str,
     ingested_at: datetime | None = None,
 ) -> int:
+    """Append one batch and assign it the next batch_seq watermark."""
     rows = normalise_records(records)
     if not rows:
         return 0
     stamp = ingested_at or datetime.now(timezone.utc).replace(tzinfo=None)
     frame = pd.DataFrame(rows, columns=FIELDS)
-    frame["ingested_at"] = stamp.replace(microsecond=0)
+    frame["ingested_at"] = stamp
     frame["batch_id"] = batch_id
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db_path))
     try:
         ensure_raw_table(con)
+        con.execute("BEGIN TRANSACTION")
+        batch_seq = con.execute(
+            "SELECT coalesce(max(batch_seq), 0) + 1 FROM raw.load_batches"
+        ).fetchall()[0][0]
+        frame["batch_seq"] = batch_seq
         con.register("batch_frame", frame)
-        cols = ", ".join(f'"{c}"' for c in [*FIELDS, "ingested_at", "batch_id"])
+        cols = ", ".join(f'"{c}"' for c in [*FIELDS, "ingested_at", "batch_id", "batch_seq"])
         con.execute(f"INSERT INTO raw.service_requests SELECT {cols} FROM batch_frame")
         con.unregister("batch_frame")
+        con.execute(
+            "INSERT INTO raw.load_batches (batch_seq, batch_id, ingested_at, row_count) "
+            "VALUES (?, ?, ?, ?)",
+            [batch_seq, batch_id, stamp, len(rows)],
+        )
+        con.execute("COMMIT")
+    except Exception:
+        try:
+            con.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
     finally:
         con.close()
     return len(rows)
@@ -137,6 +204,11 @@ def main() -> int:
     parser.add_argument("--raw-dir", default="data/raw")
     parser.add_argument("--batch-id", default=None)
     parser.add_argument("--input", default=None, help="read a saved JSON file instead of the API")
+    parser.add_argument(
+        "--skip-if-loaded",
+        action="store_true",
+        help="exit 0 without loading when batch-id is already in raw.load_batches",
+    )
     args = parser.parse_args()
     if not 1 <= args.limit <= MAX_LIMIT:
         parser.error(f"--limit must be 1..{MAX_LIMIT}")
@@ -148,6 +220,9 @@ def main() -> int:
         parser.error(str(exc))
 
     batch_id = args.batch_id or f"{args.start}_{args.end}"
+    if args.skip_if_loaded and batch_loaded(args.db, batch_id):
+        print(f"batch={batch_id} skipped (already loaded in {args.db})")
+        return 0
     try:
         if args.input:
             records = json.loads(Path(args.input).read_text())
