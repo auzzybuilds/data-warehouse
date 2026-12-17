@@ -146,10 +146,17 @@ def test_fixture_pipeline_incremental_and_artifacts(tmp_path):
     db_path = tmp_path / "warehouse.duckdb"
     db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    assert append_raw(db_path, BATCH_1, "fixture_1", datetime(2026, 12, 17, 12, 0, 0)) == 5
+    assert append_raw(db_path, BATCH_1, "fixture_1", datetime(2026, 12, 17, 12, 0, 0, 250000)) == 5
     target = run_dbt_build(db_path, tmp_path)
     assert rows(db_path, "select count(*) from raw.service_requests") == [(5,)]
+    assert rows(
+        db_path,
+        "select batch_seq, batch_id, cast(ingested_at as varchar), row_count "
+        "from raw.load_batches order by batch_seq",
+    ) == [(1, "fixture_1", "2026-12-17 12:00:00.25", 5)]
+    assert rows(db_path, "select count(*) from main.stg_service_requests") == [(5,)]
     assert rows(db_path, "select count(*) from main.fct_service_requests") == [(5,)]
+    assert rows(db_path, "select distinct batch_seq from main.fct_service_requests") == [(1,)]
     key3 = rows(
         db_path,
         "select closed_at, resolution_hours, borough from main.fct_service_requests where unique_key = '3'",
@@ -160,11 +167,32 @@ def test_fixture_pipeline_incremental_and_artifacts(tmp_path):
     assert rows(db_path, "select sum(requests) from main.mart_daily_requests") == [(5,)]
     assert rows(db_path, "select sum(requests) from main.mart_agency_performance") == [(5,)]
 
-    # Batch 2 overlaps key 2 and adds key 6: delete+insert updates key 2 and adds key 6.
-    assert append_raw(db_path, BATCH_2, "fixture_2", datetime(2026, 12, 17, 12, 5, 0)) == 2
-    target = run_dbt_build(db_path, tmp_path)
+    # Batch 2 is appended in the same wall-clock second as batch 1 (both truncate to
+    # 12:00:00 if microseconds are dropped) and overlaps key 2 while adding key 6.
+    # The batch_seq watermark must still pick it up: delete+insert updates key 2 and adds key 6.
+    assert append_raw(db_path, BATCH_2, "fixture_2", datetime(2026, 12, 17, 12, 0, 0, 750000)) == 2
+    assert rows(
+        db_path,
+        "select batch_seq, batch_id, cast(ingested_at as varchar) "
+        "from raw.load_batches order by batch_seq",
+    ) == [
+        (1, "fixture_1", "2026-12-17 12:00:00.25"),
+        (2, "fixture_2", "2026-12-17 12:00:00.75"),
+    ]
     assert rows(db_path, "select count(*) from raw.service_requests") == [(7,)]
+    target = run_dbt_build(db_path, tmp_path)
+    assert rows(db_path, "select count(*) from main.stg_service_requests") == [(6,)]
+    assert rows(
+        db_path,
+        "select status, batch_seq from main.stg_service_requests where unique_key = '2'",
+    ) == [("Closed", 2)]
+    assert rows(
+        db_path,
+        "select unique_key, closed_at, borough, batch_seq from main.stg_service_requests "
+        "where unique_key in ('3', '6') order by unique_key",
+    ) == [("3", None, "Bronx", 1), ("6", None, "Unspecified", 2)]
     assert rows(db_path, "select count(*) from main.fct_service_requests") == [(6,)]
+    assert rows(db_path, "select max(batch_seq) from main.fct_service_requests") == [(2,)]
     updated = rows(
         db_path,
         "select status, cast(closed_at as varchar), resolution_hours, is_closed "
@@ -213,6 +241,7 @@ def test_fixture_pipeline_incremental_and_artifacts(tmp_path):
     # No new raw data: incremental fact stays unchanged and all dbt tests still pass.
     run_dbt_build(db_path, tmp_path)
     assert rows(db_path, "select count(*) from main.fct_service_requests") == [(6,)]
+    assert rows(db_path, "select max(batch_seq) from main.fct_service_requests") == [(2,)]
 
     manifest = target / "manifest.json"
     assert manifest.exists()
