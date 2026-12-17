@@ -69,5 +69,5 @@ Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md),
 ## Limits
 
 - 3 days / 2 batches only (27,502 unique requests); the Q1 2026 window has 1,025,744 requests and was not loaded.
-- Local DuckDB only: no cloud warehouse, scheduler, concurrent writers or exposures. `dbt docs generate` ran; `dbt docs serve` was not opened in a browser.
-- Socrata is anonymous, 50,000 rows/page, up to 20 pages; hitting the cap fails instead of silently truncating. One real 503 was retried.
+- Local DuckDB file only: no cloud warehouse, scheduler, concurrent writers or exposures. The loader is one process, one file. `dbt docs generate` ran; `dbt docs serve` was not opened in a browser.
+- Socrata is anonymous, 50,000 rows/page, up to 20 pages; hitting the cap fails instead of silently truncating. One real 503 was retried during an earlier run.
