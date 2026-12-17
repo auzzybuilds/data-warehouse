@@ -1,11 +1,22 @@
 """Unit tests for the Socrata loader helpers."""
 
+import json
+import urllib.error
 from datetime import datetime
 from urllib.parse import parse_qs, urlparse
 
 import duckdb
+import pytest
 
-from scripts.load_raw import FIELDS, append_raw, build_url, normalise_records
+from scripts.load_raw import (
+    FIELDS,
+    append_raw,
+    build_url,
+    fetch,
+    fetch_page,
+    normalise_records,
+    validate_window,
+)
 
 
 def test_normalise_records_keeps_selected_fields_as_text():
@@ -22,12 +33,25 @@ def test_normalise_records_keeps_selected_fields_as_text():
     assert rows[1]["agency"] is None
 
 
-def test_build_url_encodes_window_order_and_limit():
+def test_build_url_encodes_window_order_limit_and_offset():
     query = parse_qs(urlparse(build_url("2026-01-01", "2026-01-03", 50000)).query)
     assert query["$limit"] == ["50000"]
     assert query["$order"] == ["created_date ASC, unique_key ASC"]
     assert "created_date >= '2026-01-01T00:00:00.000'" in query["$where"][0]
     assert "created_date < '2026-01-03T00:00:00.000'" in query["$where"][0]
+    assert "$offset" not in query
+    page_two = parse_qs(urlparse(build_url("2026-01-01", "2026-01-03", 50000, offset=50000)).query)
+    assert page_two["$offset"] == ["50000"]
+
+
+def test_validate_window_checks_dates_and_order():
+    validate_window("2026-01-01", "2026-01-03")
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        validate_window("2026/01/01", "2026-01-03")
+    with pytest.raises(ValueError, match="must be after"):
+        validate_window("2026-01-03", "2026-01-03")
+    with pytest.raises(ValueError, match="must be after"):
+        validate_window("2026-01-04", "2026-01-03")
 
 
 def test_append_raw_is_append_only_and_stamps_batch(tmp_path):
@@ -55,3 +79,76 @@ def test_append_raw_is_append_only_and_stamps_batch(tmp_path):
     assert total == 3
     assert batches == [("batch_1", 1), ("batch_2", 2)]
     assert latest == "Closed"
+
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+
+def test_fetch_paginates_and_retries(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        if len(calls) == 1:
+            raise urllib.error.URLError("temporary outage")
+        if len(calls) == 2:
+            return FakeResponse([{"unique_key": "1"}, {"unique_key": "2"}])
+        return FakeResponse([{"unique_key": "3"}])
+
+    sleeps = []
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda seconds: sleeps.append(seconds))
+
+    records = fetch("2026-01-01", "2026-01-03", limit=2)
+    assert [r["unique_key"] for r in records] == ["1", "2", "3"]
+    assert len(calls) == 3
+    assert sleeps == [2]
+    first_query = parse_qs(urlparse(calls[0]).query)
+    second_query = parse_qs(urlparse(calls[2]).query)
+    assert "$offset" not in first_query
+    assert second_query["$offset"] == ["2"]
+
+
+def test_fetch_fails_after_retry_budget(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        raise urllib.error.URLError("down")
+
+    sleeps = []
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("time.sleep", lambda seconds: sleeps.append(seconds))
+    with pytest.raises(RuntimeError, match="after 2 attempts"):
+        fetch_page(build_url("2026-01-01", "2026-01-03", 10), attempts=2)
+    assert len(calls) == 2 and sleeps == [2]
+
+
+def test_fetch_fails_loudly_when_max_pages_is_hit(monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        return FakeResponse([{"unique_key": "1"}, {"unique_key": "2"}])
+
+    monkeypatch.setattr("urllib.request", "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError, match="max_pages=2"):
+        fetch("2026-01-01", "2026-01-03", limit=2, max_pages=2)
+    assert len(calls) == 2
+
+
+def test_fetch_rejects_unexpected_response_shape(monkeypatch):
+    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: FakeResponse({"error": True}))
+    with pytest.raises(RuntimeError, match="Unexpected Socrata response"):
+        fetch_page(build_url("2026-01-01", "2026-01-03", 10), attempts=1)
