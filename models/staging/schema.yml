@@ -6,11 +6,11 @@ sources:
     description: "Raw NYC 311 batches loaded from the Socrata API into DuckDB."
     tables:
       - name: service_requests
-        description: "Append-only raw batches; every API field is text plus ingested_at and batch_id."
+        description: "Append-only raw batches; every API field is text plus ingested_at, batch_id and batch_seq."
 
 models:
   - name: stg_service_requests
-    description: "One row per unique_key from the newest ingested batch; typed, trimmed, and borough-normalised."
+    description: "One row per unique_key from the newest batch_seq; typed, trimmed, and borough-normalised."
     columns:
       - name: unique_key
         description: "NYC 311 request identifier."
