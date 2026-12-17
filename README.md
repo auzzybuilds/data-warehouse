@@ -36,12 +36,15 @@ The offline fixture path is `pytest`: `tests/test_models.py` builds the full dbt
 
 ```
 Socrata API
-  -> raw.service_requests (append-only text rows + batch_id)
-  -> stg_service_requests (typed, boroughs normalised, newest per unique_key)
+  -> raw.service_requests (append-only text rows + ingested_at, batch_id, batch_seq)
+  -> raw.load_batches (one row per load: batch_seq, batch_id, ingested_at, row_count)
+  -> stg_service_requests (typed, boroughs normalised, newest batch_seq per unique_key)
   -> int_requests_enriched -> fct_service_requests (incremental delete+insert)
      -> mart_daily_requests | mart_agency_performance | mart_complaint_types
   -> reports/*.csv, dashboard.html, dashboard.svg, docs/lineage.md
 ```
+
+The incremental watermark is `batch_seq`, not the clock. `fct_service_requests` selects only `batch_seq > max(batch_seq)` in the fact table and runs delete+insert on `unique_key`. `ingested_at` keeps full microsecond precision. Two batches loaded in the same second still get sequence 1 and 2, so no rows are lost.
 
 Stack: Python 3.12, dbt Core 1.12.8, dbt-duckdb 1.12.0, DuckDB 2.0.1, pandas 3.1.2, pytest 9.2.0.
 
@@ -54,6 +57,8 @@ Stack: Python 3.12, dbt Core 1.12.8, dbt-duckdb 1.12.0, DuckDB 2.0.1, pandas 3.1
 | Warehouse | 27,502 unique requests, Jan 1-3 2026; 26,929 Closed (97.92%); avg resolution 205.05 h, median 20.5 h; 15 agencies, 137 complaint types |
 
 Daily volume: Jan 1 8,292; Jan 2 10,381; Jan 3 8,829. NYPD 11,099 (median 1.17 h), HPD 10,743 (43.42% within 72 h), HEAT/HOT WATER 7,165 (median 67.91 h). Data quality: 2 raw rows had `closed_date` before `created_date` (nulled in staging); 288 requests (1.05%) lack coordinates.
+
+`bash scripts/run_pipeline.sh --fresh` and then `bash scripts/run_pipeline.sh --offline` both exited 0 on 2026-12-17 UTC; the offline rerun skipped both already-loaded batch IDs and all 32 dbt checks passed.
 
 Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md), [docs/lineage.md](docs/lineage.md); CSVs in `reports/`.
 
