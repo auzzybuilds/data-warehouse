@@ -1,0 +1,16 @@
+agency,agency_name,requests,closed_requests,closed_pct,avg_resolution_hours,median_resolution_hours,pct_within_72h
+NYPD,New York City Police Department,11099,11099,100.0,2.23,1.17,100.0
+HPD,Department of Housing Preservation and Development,10743,10647,99.11,287.72,79.1,43.42
+DSNY,Department of Sanitation,1294,1271,98.22,101.35,49.06,64.04
+DOT,Department of Transportation,1146,1096,95.64,234.12,69.68,51.21
+DEP,Department of Environmental Protection,1069,1047,97.94,140.24,54.35,61.6
+DOB,Department of Buildings,598,589,98.49,1184.67,420.04,33.95
+DOHMH,Department of Health and Mental Hygiene,479,462,96.45,761.72,1049.15,42.21
+EDC,Economic Development Corporation,277,0,0.0,,,
+TLC,Taxi and Limousine Commission,235,199,84.68,3258.3,2396.7,19.6
+DPR,Department of Parks and Recreation,228,185,81.14,614.96,137.14,38.38
+DHS,Department of Homeless Services,193,193,100.0,26.13,16.38,92.75
+DCWP,Department of Consumer and Worker Protection,116,116,100.0,462.86,520.54,31.03
+OOS,Office of the Sheriff,23,23,100.0,894.51,886.18,0.0
+DOE,Department of Education,1,1,100.0,93.0,93.0,0.0
+OTI,Office of Technology and Innovation,1,1,100.0,818.71,818.71,0.0
