@@ -13,9 +13,9 @@ Measured on 2026-12-17 UTC on Linux (2 vCPU, 3.8 GB RAM): Python 3.12, dbt Core 
 | dbt build 3 (after batch 2) | 32/32 pass in 1.07 s; incremental `fct_service_requests` processed 19,210 rows in 0.20 s (delete+insert: 10,381 keys replaced, 8,829 added); marts rebuilt: 18 daily, 15 agency, 20 complaint rows |
 | dbt build 4 (no new raw) | 32/32 pass in 1.00 s; `fct_service_requests` processed 0 rows in 0.15 s |
 | `dbt docs generate` | Manifest 735 KB and catalog 12 KB written; 6 models, 26 data tests, 1 source, 530 macros |
-| `pytest -q` | 3 passed in 0.42-0.50 s (loader helpers) |
+| `pytest -q` | 9 passed in 13.02-14.02 s (loader unit tests + dbt build on a deterministic fixture) |
 
-Warehouse after build 4: 37,883 raw rows, 27,502 distinct keys in `fct_service_requests`, dates 2026-01-01 to 2026-01-03 (3 days), 15 agencies, 137 complaint types. The Socrata API returned one transient HTTP 503 during batch 2; the loader retries with backoff (4 attempts), and the retry succeeded.
+Warehouse after build 4: 37,883 raw rows, 27,502 distinct keys in `fct_service_requests`, dates 2026-01-01 to 2026-01-03 (3 days), 15 agencies, 137 complaint types. The Socrata API returned one transient HTTP 503 during an earlier batch 2 load; the loader retries with backoff (4 attempts), and the retry succeeded. On 2026-12-17 UTC `bash scripts/run_pipeline.sh` was run end to end from a clean warehouse and exited 0: 18,673 + 19,210 rows loaded, three `dbt build` runs each PASS=32, docs/lineage/CSVs/HTML/SVG rebuilt, and 9 pytest tests passed.
 
 ## Data quality findings
 
@@ -43,12 +43,13 @@ Warehouse after build 4: 37,883 raw rows, 27,502 distinct keys in `fct_service_r
 ## Tests
 
 - `dbt build` (each of 4 runs): 32/32 pass = 6 models + 24 schema tests (unique, not_null, accepted_values) + 2 singular tests (`assert_mart_totals_match_fct`, `assert_valid_timestamps`).
-- `pytest -q`: 3 passed in 0.42-0.50 s. Tests cover field normalisation, URL encoding, and append-only raw loading with batch stamps and duplicate keys.
+- `pytest -q`: 9 passed in 13.02-14.02 s. `tests/test_loader.py` covers field normalisation, URL/offset building, date validation, append-only raw loading, pagination, retries, page-cap failure and response validation.
+- `tests/test_models.py` loads a deterministic 7-row fixture into a temporary DuckDB and runs `dbt build` three times (full, overlapping incremental batch, no-op). It asserts staging cleanup, upsert of an overlapping key, the 32 dbt checks, marts, lineage, HTML dashboard and SVG chart. This test caught a real staging bug (`when null` never matched, so null boroughs became `Other`); fixed with `is null` checks.
 - `dbt docs generate` wrote `target/manifest.json` (735 KB) and `target/catalog.json` (12 KB); `scripts/build_lineage.py` extracted 6 models, 1 source and 6 edges into [lineage.md](lineage.md).
 
 ## Not verified
 
 - Only 3 days of data and 2 overlapping Socrata windows (27,502 deduped requests). The Q1 2026 window has 1,025,744 requests; it was not loaded.
-- No Socrata app token was used (anonymous, rate-limited API); one real 503 was retried.
+- No Socrata app token was used (anonymous, rate-limited API); one real 503 was retried. The loader pages up to 20 x 50,000 rows and fails loudly at the cap.
 - No scheduler (cron/Airflow) or cloud warehouse (Postgres/BigQuery/Snowflake); DuckDB local file only.
 - `dbt docs generate` ran, but the interactive docs UI (`dbt docs serve`) was not opened in a browser.
