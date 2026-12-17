@@ -15,10 +15,22 @@ Needs Python 3.10+, network access and about 100 MB of disk.
 ```bash
 git clone https://github.com/auzzybuilds/data-warehouse.git
 cd data-warehouse
-bash scripts/run_pipeline.sh
+bash scripts/run_pipeline.sh --fresh
 ```
 
-The script creates `.venv`, resets `data/warehouse.duckdb`, loads two overlapping Socrata windows (Jan 1-3 and Jan 2-4, 2026), runs `dbt build` three times, then rebuilds docs, CSVs, HTML, SVG and runs `pytest` (exit 0 on 2026-12-17 UTC). Raw JSON stays in `data/raw/` (gitignored); offline reload: `load_raw.py --input data/raw/311_<batch>.json --batch-id <batch>`.
+`--fresh` removes `data/warehouse.duckdb` and its WAL first, so this run starts clean. The script creates `.venv`, loads two overlapping Socrata windows (Jan 1-3 and Jan 2-4, 2026), runs `dbt build` three times, then rebuilds docs, CSVs, HTML, SVG and runs `pytest`.
+
+Without flags the script is non-destructive: it keeps `data/warehouse.duckdb`, reuses saved `data/raw/311_<batch>.json` when present, and skips any batch ID that is already in `raw.load_batches`. A fresh clone has no saved JSON, so the first run fetches from Socrata and saves it in `data/raw/` (gitignored).
+
+```bash
+# Offline rerun: use saved raw JSON only, never call Socrata.
+bash scripts/run_pipeline.sh --offline
+
+# Reload one saved batch file directly.
+.venv/bin/python scripts/load_raw.py --input data/raw/311_20260101_0103.json --batch-id 20260101_0103
+```
+
+The offline fixture path is `pytest`: `tests/test_models.py` builds the full dbt project on a deterministic 7-row fixture with no network or saved live JSON.
 
 ## Architecture
 
