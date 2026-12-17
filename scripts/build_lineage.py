@@ -1,11 +1,18 @@
 """Generate docs/lineage.md from the dbt manifest and catalog."""
 
+from __future__ import annotations
+
+import argparse
 import json
 from pathlib import Path
 
 
-def main() -> None:
-    manifest = json.loads(Path("target/manifest.json").read_text())
+def build_lineage(
+    manifest_path: str | Path = "target/manifest.json",
+    catalog_path: str | Path = "target/catalog.json",
+    out_path: str | Path = "docs/lineage.md",
+) -> str:
+    manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     nodes = manifest["nodes"]
     meta = manifest["metadata"]
     sources = [
@@ -20,8 +27,8 @@ def main() -> None:
         n for n in nodes.values()
         if n.get("resource_type") == "test" and n.get("package_name") == "nyc311"
     ]
-    catalog_path = Path("target/catalog.json")
-    catalog = json.loads(catalog_path.read_text()) if catalog_path.exists() else {}
+    catalog_file = Path(catalog_path)
+    catalog = json.loads(catalog_file.read_text(encoding="utf-8")) if catalog_file.exists() else {}
 
     edges: set[tuple[str, str]] = set()
     upstream: dict[str, list[str]] = {}
@@ -35,8 +42,13 @@ def main() -> None:
                 continue
             edges.add((src, model["name"]))
             upstream.setdefault(model["name"], []).append(src.replace("raw_", "raw."))
-    for source in sources:
-        edges.add(("raw_" + source["name"], "stg_service_requests"))
+
+    schema_tests = [n for n in tests if n.get("test_metadata")]
+    singular_tests = sorted(
+        (n for n in tests if not n.get("test_metadata")),
+        key=lambda n: n["name"],
+    )
+    singular_names = ", ".join(f"`{n['name']}`" for n in singular_tests) or "none"
 
     lines = [
         "# dbt lineage and docs summary",
@@ -70,16 +82,29 @@ def main() -> None:
         "",
         "## Data tests",
         "",
-        f"The manifest records {len(tests)} data tests: 24 schema tests (unique, not_null, accepted_values) "
-        "plus 2 singular tests (`assert_mart_totals_match_fct`, `assert_valid_timestamps`). "
-        "All 26 passed in the final `dbt build`; 3 loader unit tests passed under `pytest`.",
+        f"The manifest records {len(tests)} data tests: {len(schema_tests)} schema tests "
+        f"(unique, not_null, accepted_values) plus {len(singular_tests)} singular tests ({singular_names}).",
+        "",
+        "`pytest -q` runs the loader unit tests and builds these models plus all data tests on a deterministic fixture.",
         "",
         "Run `dbt docs serve` to render the full interactive docs from `target/manifest.json` and `target/catalog.json` (gitignored).",
         "",
     ]
-    Path("docs").mkdir(exist_ok=True)
-    Path("docs/lineage.md").write_text("\n".join(lines), encoding="utf-8")
-    print(f"wrote docs/lineage.md: {len(models)} models, {len(sources)} sources, {len(edges)} edges, {len(tests)} tests")
+    text = "\n".join(lines)
+    target = Path(out_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    print(f"wrote {target}: {len(models)} models, {len(sources)} sources, {len(edges)} edges, {len(tests)} tests")
+    return text
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", default="target/manifest.json")
+    parser.add_argument("--catalog", default="target/catalog.json")
+    parser.add_argument("--out", default="docs/lineage.md")
+    args = parser.parse_args()
+    build_lineage(args.manifest, args.catalog, args.out)
 
 
 if __name__ == "__main__":
