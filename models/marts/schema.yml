@@ -10,7 +10,7 @@ models:
           - not_null
 
   - name: fct_service_requests
-    description: "Incremental fact table, one row per request; delete+insert on unique_key for rows newer than the latest ingested_at."
+    description: "Incremental fact table, one row per request; delete+insert on unique_key for rows with batch_seq above the latest batch_seq in the table."
     columns:
       - name: unique_key
         data_tests:
