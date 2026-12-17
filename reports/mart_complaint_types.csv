@@ -1,0 +1,21 @@
+complaint_type,requests,share_pct,closed_requests,closed_pct,avg_resolution_hours,median_resolution_hours
+HEAT/HOT WATER,7165,26.05,7160,99.93,63.88,67.91
+Illegal Parking,3842,13.97,3842,100.0,2.54,1.46
+Noise - Residential,3304,12.01,3304,100.0,2.07,1.01
+Blocked Driveway,1480,5.38,1480,100.0,2.5,1.58
+UNSANITARY CONDITION,814,2.96,792,97.3,784.73,360.22
+PLUMBING,641,2.33,626,97.66,623.77,219.92
+Noise - Street/Sidewalk,563,2.05,563,100.0,1.44,0.75
+Water System,466,1.69,460,98.71,159.79,8.16
+Noise - Commercial,441,1.6,441,100.0,1.62,0.65
+PAINT/PLASTER,434,1.58,420,96.77,607.15,198.94
+DOOR/WINDOW,399,1.45,389,97.49,709.1,328.77
+Dirty Condition,359,1.31,347,96.66,40.84,27.97
+Abandoned Vehicle,356,1.29,356,100.0,3.37,2.07
+Street Condition,334,1.21,314,94.01,78.72,55.16
+WATER LEAK,321,1.17,319,99.38,899.49,441.97
+Traffic Signal Condition,301,1.09,284,94.35,15.68,1.85
+Noise - Helicopter,277,1.01,0,0.0,,
+GENERAL,266,0.97,262,98.5,932.84,441.97
+ELECTRIC,254,0.92,246,96.85,713.76,219.72
+Encampment,248,0.9,248,100.0,15.61,1.62
