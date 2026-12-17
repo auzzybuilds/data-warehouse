@@ -45,15 +45,14 @@ select
     complaint_type,
     descriptor,
     incident_zip,
-    case borough_raw
-        when 'STATEN ISLAND' then 'Staten Island'
-        when 'QUEENS' then 'Queens'
-        when 'BROOKLYN' then 'Brooklyn'
-        when 'BRONX' then 'Bronx'
-        when 'MANHATTAN' then 'Manhattan'
-        when 'UNSPECIFIED' then 'Unspecified'
-        when '' then 'Unspecified'
-        when null then 'Unspecified'
+    case
+        when borough_raw is null or borough_raw = '' then 'Unspecified'
+        when borough_raw = 'STATEN ISLAND' then 'Staten Island'
+        when borough_raw = 'QUEENS' then 'Queens'
+        when borough_raw = 'BROOKLYN' then 'Brooklyn'
+        when borough_raw = 'BRONX' then 'Bronx'
+        when borough_raw = 'MANHATTAN' then 'Manhattan'
+        when borough_raw = 'UNSPECIFIED' then 'Unspecified'
         else 'Other'
     end as borough,
     status,
