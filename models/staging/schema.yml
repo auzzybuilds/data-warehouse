@@ -1,0 +1,43 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Raw NYC 311 batches loaded from the Socrata API into DuckDB."
+    tables:
+      - name: service_requests
+        description: "Append-only raw batches; every API field is text plus ingested_at and batch_id."
+
+models:
+  - name: stg_service_requests
+    description: "One row per unique_key from the newest ingested batch; typed, trimmed, and borough-normalised."
+    columns:
+      - name: unique_key
+        description: "NYC 311 request identifier."
+        data_tests:
+          - unique
+          - not_null
+      - name: created_at
+        data_tests:
+          - not_null
+      - name: agency
+        data_tests:
+          - not_null
+      - name: complaint_type
+        data_tests:
+          - not_null
+      - name: borough
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - Manhattan
+                  - Brooklyn
+                  - Queens
+                  - Bronx
+                  - Staten Island
+                  - Unspecified
+                  - Other
+      - name: resolution_hours
+        description: "Hours from created_at to closed_at; null when closed_at is missing or before created_at."
