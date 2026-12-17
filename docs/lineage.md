@@ -22,12 +22,12 @@ graph LR
 
 | Model | Materialization | Upstream | Columns |
 |---|---|---|---:|
-| `fct_service_requests` | incremental | int_requests_enriched | 21 |
-| `int_requests_enriched` | view | stg_service_requests | 21 |
+| `fct_service_requests` | incremental | int_requests_enriched | 22 |
+| `int_requests_enriched` | view | stg_service_requests | 22 |
 | `mart_agency_performance` | table | fct_service_requests | 8 |
 | `mart_complaint_types` | table | fct_service_requests | 7 |
 | `mart_daily_requests` | table | fct_service_requests | 8 |
-| `stg_service_requests` | view | raw.service_requests | 18 |
+| `stg_service_requests` | view | raw.service_requests | 19 |
 
 ## Data tests
 
