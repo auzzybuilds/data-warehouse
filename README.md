@@ -18,4 +18,29 @@ cd data-warehouse
 bash scripts/run_pipeline.sh
 ```
 
-The script creates `.venv`, resets `data/warehouse.duckdb`, loads two overlapping Socrata windows (Jan 1-3 and Jan 2-4, 2026), runs `dbt build` three times, then rebuilds docs, CSVs, HTML, SVG and runs `pytest` (exit 0 on 2026-12-17 UTC). Raw JSON stays in `data/raw/` (gitignored).
+The script creates `.venv`, resets `data/warehouse.duckdb`, loads two overlapping Socrata windows (Jan 1-3 and Jan 2-4, 2026), runs `dbt build` three times, then rebuilds docs, CSVs, HTML, SVG and runs `pytest` (exit 0 on 2026-12-17 UTC). Raw JSON stays in `data/raw/` (gitignored); offline reload: `load_raw.py --input data/raw/311_<batch>.json --batch-id <batch>`.
+
+## Architecture
+
+```
+Socrata API
+  -> raw.service_requests (append-only text rows + batch_id)
+  -> stg_service_requests (typed, boroughs normalised, newest per unique_key)
+  -> int_requests_enriched -> fct_service_requests (incremental delete+insert)
+     -> mart_daily_requests | mart_agency_performance | mart_complaint_types
+  -> reports/*.csv, dashboard.html, dashboard.svg, docs/lineage.md
+```
+
+Stack: Python 3.12, dbt Core 1.12.8, dbt-duckdb 1.12.0, DuckDB 2.0.1, pandas 3.1.2, pytest 9.2.0.
+
+## Measured results (2026-12-17 UTC)
+
+| Step | Measured |
+|---|---|
+| Raw loads | Batch 1: 18,673 rows; batch 2: 19,210 rows; 37,883 raw rows; 10,381 keys in both batches |
+| dbt builds | 32/32 pass each: full refresh 18,673 rows; no-op 0 rows; incremental 19,210 rows processed (10,381 replaced + 8,829 added); no-op 0 rows |
+| Warehouse | 27,502 unique requests, Jan 1-3 2026; 26,929 Closed (97.92%); avg resolution 205.05 h, median 20.5 h; 15 agencies, 137 complaint types |
+
+Daily volume: Jan 1 8,292; Jan 2 10,381; Jan 3 8,829. NYPD 11,099 (median 1.17 h), HPD 10,743 (43.42% within 72 h), HEAT/HOT WATER 7,165 (median 67.91 h). Data quality: 2 raw rows had `closed_date` before `created_date` (nulled in staging); 288 requests (1.05%) lack coordinates.
+
+Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md), [docs/lineage.md](docs/lineage.md); CSVs in `reports/`.
