@@ -46,3 +46,11 @@ Daily volume: Jan 1 8,292; Jan 2 10,381; Jan 3 8,829. NYPD 11,099 (median 1.17 h
 Full tables: [docs/RESULTS.md](docs/RESULTS.md), [docs/MARTS.md](docs/MARTS.md), [docs/lineage.md](docs/lineage.md); CSVs in `reports/`.
 
 ## Tests and CI
+
+9 tests pass locally (8 loader tests and 1 fixture test that runs `dbt build` three times, checks all 32 dbt checks, marts, lineage, HTML and SVG). GitHub Actions runs the same tests on every push. The fixture test caught a real SQL bug: `when null` never matched, so empty boroughs became `Other` instead of `Unspecified`.
+
+## Limits
+
+- 3 days / 2 batches only (27,502 unique requests); the Q1 2026 window has 1,025,744 requests and was not loaded.
+- Local DuckDB only: no cloud warehouse, scheduler, concurrent writers or exposures. `dbt docs generate` ran; `dbt docs serve` was not opened in a browser.
+- Socrata is anonymous, 50,000 rows/page, up to 20 pages; hitting the cap fails instead of silently truncating. One real 503 was retried.
