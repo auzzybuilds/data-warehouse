@@ -7,8 +7,8 @@
 
 select * from {{ ref('int_requests_enriched') }}
 {% if is_incremental() %}
-where ingested_at > (
-    select coalesce(max(ingested_at), timestamp '1900-01-01 00:00:00')
+where batch_seq > (
+    select coalesce(max(batch_seq), -1)
     from {{ this }}
 )
 {% endif %}
