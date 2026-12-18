@@ -73,3 +73,7 @@ The fixture test runs `dbt build` three times on a deterministic 7-row fixture: 
 - 3 days / 2 batches only (27,502 unique requests); the Q1 2026 window has 1,025,744 requests and was not loaded.
 - Local DuckDB file only: no cloud warehouse, scheduler, concurrent writers or exposures. The loader is one process, one file. `dbt docs generate` ran; `dbt docs serve` was not opened in a browser.
 - Socrata is anonymous, 50,000 rows/page, up to 20 pages; hitting the cap fails instead of silently truncating. One real 503 was retried during an earlier run.
+
+## License
+
+MIT © 2026 Auzzy. See [LICENSE](LICENSE).
