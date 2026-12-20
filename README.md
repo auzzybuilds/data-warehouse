@@ -1,6 +1,6 @@
 # NYC 311 Service Requests Data Warehouse
 
-[![CI](https://github.com/auzzybuilds/data-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/auzzybuilds/data-warehouse/actions/workflows/ci.yml)
+[![CI](https://github.com/verkstaddev/data-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/verkstaddev/data-warehouse/actions/workflows/ci.yml)
 
 DuckDB + dbt ELT warehouse over NYC Open Data 311 requests. A Python loader appends Socrata batches to DuckDB; dbt builds staging, an enriched view, an incremental fact table and three tested marts.
 
@@ -13,7 +13,7 @@ DuckDB + dbt ELT warehouse over NYC Open Data 311 requests. A Python loader appe
 Needs Python 3.10+, network access and about 100 MB of disk.
 
 ```bash
-git clone https://github.com/auzzybuilds/data-warehouse.git
+git clone https://github.com/verkstaddev/data-warehouse.git
 cd data-warehouse
 bash scripts/run_pipeline.sh --fresh
 ```
